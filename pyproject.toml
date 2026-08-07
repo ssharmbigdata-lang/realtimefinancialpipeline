@@ -1,0 +1,62 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "realtimefinancialpipeline"
+version = "0.1.0"
+description = "Real-Time Transaction Aggregation & Reconciliation Pipeline"
+requires-python = ">=3.9"
+dependencies = [
+    # Kafka
+    "confluent-kafka>=2.4.0",
+
+    # PostgreSQL (async)
+    "asyncpg>=0.29.0",
+    "sqlalchemy[asyncio]>=2.0.30",
+
+    # Alembic migrations
+    "alembic>=1.13.1",
+
+    # API
+    "fastapi>=0.111.0",
+    "uvicorn[standard]>=0.29.0",
+
+    # Config / validation
+    "pydantic>=2.7.0",
+    "pydantic-settings>=2.2.1",
+    "python-dotenv>=1.0.1",
+
+    # Async utils
+    "anyio>=4.4.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    # Testing
+    "pytest>=8.2.0",
+    "pytest-asyncio>=0.23.7",
+    "httpx>=0.27.0",              # async test client for FastAPI
+
+    # Testcontainers (no manual infra needed)
+    "testcontainers[kafka]>=4.5.1",
+    "testcontainers[postgres]>=4.5.1",
+
+    # Code quality
+    "ruff>=0.4.7",
+    "mypy>=1.10.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["src*"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+log_cli = true
+log_cli_level = "INFO"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"

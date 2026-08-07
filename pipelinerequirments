@@ -1,0 +1,83 @@
+Real-Time Transaction Aggregation & Reconciliation Pipeline
+Time: ~4–6 focused hours. We value depth and correctness over breadth — a smaller scope
+done rigorously beats a large one done loosely.
+
+CONTEXT
+We process high volumes of financial events (trades, payments, ledger entries). What matters to
+us is not that a pipeline runs, but that it stays correct under duplication, out-of-order deliv‐
+ery, and failure — and that it scales. This exercise is designed to show us exactly that.
+THE TASK
+Build a service/pipeline that ingests a stream of transaction events and maintains correct,
+queryable aggregates.
+A representative input event (JSON):
+{
+"event_id": "5f3c...-unique",
+"account_id": "ACC123",
+"instrument": "INFY",
+"amount_paise": 1234500,
+"type": "BUY | SELL | CREDIT | DEBIT",
+"event_time": "2026-07-31T10:00:00Z",
+"producer_seq": 42
+}
+
+Events come from an at-least-once source, so duplicates and out-of-order arrival are ex‐
+pected and normal. Some events also arrive late (their event_time is well behind wall-clock
+time).
+REQUIRED FUNCTIONALITY
+1. Ingest events (from a file, a stream, or an HTTP endpoint — your choice) and persist them
+durably.
+
+Senior Data Engineer — Take-Home Exercise
+
+4 of 5
+
+2. Maintain aggregates:
+per-account running balance (integer paise),
+per-account, per-instrument net position,
+per-account daily rollups keyed by the event’s event_time date.
+3. Expose a query API or CLI to read an account’s current aggregates and a given day’s
+rollup.
+HARD REQUIREMENTS (THIS IS THE POINT OF THE EXERCISE)
+Exactly-once effect / idempotency. A duplicated event must not double-count.
+Reprocessing the entire input must produce identical aggregates. Use event_id as the
+idempotency key.
+Out-of-order & late events. Aggregates must be correct regardless of arrival order; a late
+event dated to a past day must correct that day’s rollup, not today’s.
+Concurrency. Ingestion runs with multiple workers/consumers in parallel. Concurrent pro‐
+cessing of events for the same account must not lose updates or corrupt aggregates. (We
+will run your submission under concurrent load.)
+Restart / replay safety. If the process crashes mid-batch and restarts, it must resume with‐
+out double-applying or dropping events (checkpoint/offset, or idempotent upserts).
+Money as integer paise — never floating point.
+Scale reasoning. Document how the design holds at ~10k events/sec across a large num‐
+ber of accounts — partitioning, hot-account handling, batching, and state size.
+DELIVERABLES
+A public GitHub repo with full, incremental commit history (not a single squashed
+commit).
+A README with exact setup/run/test steps. Critically: it must build and run the test suite
+from a clean clone with no manual infrastructure — use embedded DBs / Testcontainers
+/ local mode. Please don’t require us to stand up a cluster by hand.
+Automated tests that cover the hard paths — duplication/idempotency, out-of-order +
+late events, concurrent ingestion, and restart/replay — not just the happy path.
+A one-page write-up (≤ ~1 page): key design decisions and trade-offs, your delivery-guar‐
+antee / idempotency approach, how it scales, what you’d do with more time, and where you
+used AI vs. made the decisions yourself.
+CONSTRAINTS & NOTES
+Pick any stack you’re strong in — Java/Scala/Python/Go; Kafka/Flink/Spark or plain code
++ a database. We care about the guarantees, not the brand.
+
+Senior Data Engineer — Take-Home Exercise
+
+5 of 5
+Prefer correctness and clarity over feature count.
+Disclosed AI assistance is fine and expected — we specifically want to see how you direct‐
+ed and verified it, and that the work is genuinely yours.
+HOW WE EVALUATE
+Correctness of the aggregates under duplication / reordering / failure; the soundness of your de‐
+livery-guarantee and idempotency design; concurrency-safety (we run it under concurrent load);
+
+scale reasoning; schema and data modeling; test depth on the hard paths; and an honest write-
+up whose claims match what the code actually does.
+
+Please complete and share within the agreed timeline. If anything about the brief is ambiguous,
+state your assumption in the write-up and proceed.
