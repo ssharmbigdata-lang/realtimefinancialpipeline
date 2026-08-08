@@ -7,7 +7,7 @@ flowchart TD
     %% Data Sources
     subgraph Ingestion Layer
         S[Event Producers]
-        K[Kafka Topic: transactions\nPartitioned by account_id hash]
+        K["Kafka Topic: transactions<br/>Partitioned by account_id hash"]
     end
 
     %% Processing
@@ -20,11 +20,11 @@ flowchart TD
 
     %% Persistence
     subgraph Storage Layer
-        DB[(PostgreSQL Primary\nIdempotency & Aggregates)]
-        RR[(PostgreSQL Read Replica)]
+        DB[("PostgreSQL Primary<br/>Idempotency & Aggregates")]
+        RR[("PostgreSQL Read Replica")]
         
         subgraph Tables
-            E[events: Idempotency gate]
+            E["events: Idempotency gate"]
             B[account_balances]
             P[account_positions]
             D[daily_rollups]
@@ -34,25 +34,25 @@ flowchart TD
 
     %% Access
     subgraph Serving Layer
-        API[Query API / CLI]
-        Client[End Users / Downstream]
+        API["Query API / CLI"]
+        Client["End Users / Downstream"]
     end
 
     %% Flow
-    S -->|Raw Events (JSON)| K
+    S -->|"Raw Events (JSON)"| K
     
-    K -->|account_id routing| W1
-    K -->|account_id routing| W2
-    K -->|account_id routing| WN
+    K -->|"account_id routing"| W1
+    K -->|"account_id routing"| W2
+    K -->|"account_id routing"| WN
     
-    W1 -->|SQL Transaction:\n1. Insert Event (DO NOTHING)\n2. Upsert Aggregates| DB
-    W2 -->|SQL Transaction| DB
-    WN -->|SQL Transaction| DB
+    W1 -->|"SQL Transaction:<br/>1. Insert Event (DO NOTHING)<br/>2. Upsert Aggregates"| DB
+    W2 -->|"SQL Transaction"| DB
+    WN -->|"SQL Transaction"| DB
     
-    DB -.->|Async Replication| RR
+    DB -.->|"Async Replication"| RR
     
-    RR -->|Read Aggregates| API
-    API -->|JSON/CLI Output| Client
+    RR -->|"Read Aggregates"| API
+    API -->|"JSON/CLI Output"| Client
 ```
 
 ## Key Design Decisions & Trade-offs
