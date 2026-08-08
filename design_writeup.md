@@ -1,5 +1,60 @@
 # Design Write-Up: Real-Time Transaction Aggregation & Reconciliation Pipeline
 
+## Architecture Overview
+
+```mermaid
+flowchart TD
+    %% Data Sources
+    subgraph Ingestion Layer
+        S[Event Producers]
+        K[Kafka Topic: transactions\nPartitioned by account_id hash]
+    end
+
+    %% Processing
+    subgraph Processing Layer
+        W1[Worker Thread 1]
+        W2[Worker Thread 2]
+        WN[Worker Thread N]
+        note1[Micro-batches up to 100 events]
+    end
+
+    %% Persistence
+    subgraph Storage Layer
+        DB[(PostgreSQL Primary\nIdempotency & Aggregates)]
+        RR[(PostgreSQL Read Replica)]
+        
+        subgraph Tables
+            E[events: Idempotency gate]
+            B[account_balances]
+            P[account_positions]
+            D[daily_rollups]
+        end
+        DB --- Tables
+    end
+
+    %% Access
+    subgraph Serving Layer
+        API[Query API / CLI]
+        Client[End Users / Downstream]
+    end
+
+    %% Flow
+    S -->|Raw Events (JSON)| K
+    
+    K -->|account_id routing| W1
+    K -->|account_id routing| W2
+    K -->|account_id routing| WN
+    
+    W1 -->|SQL Transaction:\n1. Insert Event (DO NOTHING)\n2. Upsert Aggregates| DB
+    W2 -->|SQL Transaction| DB
+    WN -->|SQL Transaction| DB
+    
+    DB -.->|Async Replication| RR
+    
+    RR -->|Read Aggregates| API
+    API -->|JSON/CLI Output| Client
+```
+
 ## Key Design Decisions & Trade-offs
 
 ### 1. Delivery Guarantee & Idempotency
